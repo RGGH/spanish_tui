@@ -1,7 +1,6 @@
 mod ui;
 
 use crossterm::{
-    event,
     execute,
     terminal::{
         enable_raw_mode,
@@ -10,6 +9,8 @@ use crossterm::{
         LeaveAlternateScreen,
     },
 };
+
+use crossterm::event::{self, Event, KeyCode, KeyEventKind};
 
 use ratatui::{
     backend::CrosstermBackend,
@@ -25,7 +26,7 @@ pub struct App {
 }
 
 fn main() -> anyhow::Result<()> {
-    let app = App {
+    let mut app = App {
         question: "Yo me ___ temprano".into(),
         input: "".into(),
         feedback: "Type an answer".into(),
@@ -40,15 +41,39 @@ fn main() -> anyhow::Result<()> {
         CrosstermBackend::new(stdout)
     )?;
 
-    loop {
-        terminal.draw(|frame| {
-            ui::draw(frame, &app);
-        })?;
+loop {
+    terminal.draw(|frame| {
+        ui::draw(frame, &app);
+    })?;
 
-        event::read()?;
+    if let Event::Key(key) = event::read()? {
+        if key.kind != KeyEventKind::Press {
+            continue;
+        }
 
-        break;
+        match key.code {
+            KeyCode::Char(c) => {
+                app.input.push(c);
+            }
+
+            KeyCode::Backspace => {
+                app.input.pop();
+            }
+
+            KeyCode::Enter => {
+                if app.input.trim() == "levanto" {
+                    app.feedback = "Correct".into();
+                } else {
+                    app.feedback = "Wrong".into();
+                }
+            }
+
+            KeyCode::Esc => break,
+
+            _ => {}
+        }
     }
+}
 
     disable_raw_mode()?;
     execute!(io::stdout(), LeaveAlternateScreen)?;
